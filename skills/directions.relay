@@ -1,0 +1,4 @@
+# name: directions
+# description: Directions between two places on Google Maps
+# params: from, to
+open "https://www.google.com/maps/dir/{{from}}/{{to}}"

@@ -1,0 +1,4 @@
+# name: youtube
+# description: Search YouTube for videos
+# params: query
+open "https://www.youtube.com/results?search_query={{query}}"

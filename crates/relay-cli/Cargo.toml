@@ -1,0 +1,25 @@
+[package]
+name = "relay-cli"
+description = "The relay command."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "relay"
+path = "src/main.rs"
+
+[dependencies]
+relay-core.workspace = true
+relay-llm.workspace = true
+relay-agent.workspace = true
+relay-remote.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap = { version = "4", features = ["derive", "env"] }
+dotenvy = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+relay-win.workspace = true

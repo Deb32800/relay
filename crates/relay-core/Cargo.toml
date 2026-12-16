@@ -1,0 +1,11 @@
+[package]
+name = "relay-core"
+description = "Relay's plan language, UI snapshots, expectation checker, safety rules and skills. Platform-free and fully unit-tested."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

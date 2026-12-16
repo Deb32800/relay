@@ -1,0 +1,3 @@
+# name: dark-mode
+# description: Switch Windows and apps to dark mode
+shell "$p='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; Set-ItemProperty $p AppsUseLightTheme 0; Set-ItemProperty $p SystemUsesLightTheme 0"

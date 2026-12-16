@@ -1,0 +1,19 @@
+[package]
+name = "relay-remote"
+description = "Control Relay from your phone: live view, tasks, one-tap approvals, stop."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+relay-agent.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+tracing.workspace = true
+base64.workspace = true
+uuid.workspace = true
+axum = { version = "0.7", features = ["ws"] }
+qrcode = { version = "0.14", default-features = false }

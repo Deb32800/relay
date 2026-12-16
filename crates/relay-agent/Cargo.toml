@@ -1,0 +1,17 @@
+[package]
+name = "relay-agent"
+description = "Relay's agent loop: streamed plans, predict-and-check, approvals, skills, parallel tasks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+relay-core.workspace = true
+relay-llm.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+tracing.workspace = true
+uuid.workspace = true

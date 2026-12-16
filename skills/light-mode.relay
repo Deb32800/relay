@@ -1,0 +1,3 @@
+# name: light-mode
+# description: Switch Windows and apps to light mode
+shell "$p='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; Set-ItemProperty $p AppsUseLightTheme 1; Set-ItemProperty $p SystemUsesLightTheme 1"

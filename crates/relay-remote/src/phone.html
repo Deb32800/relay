@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Relay</title>
+<style>
+  :root { --bg:#0b0d10; --card:#151920; --line:#232a35; --text:#e8edf3; --dim:#8b95a5; --ok:#3ccf91; --warn:#f5b84a; --bad:#f2605b; --accent:#6aa8ff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; padding:12px 14px; background:var(--bg); border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; flex:1; letter-spacing:.2px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--bad); }
+  .dot.on { background:var(--ok); }
+  button { font:inherit; border:0; border-radius:10px; padding:10px 14px; color:#fff; background:var(--accent); }
+  button.stop { background:var(--bad); font-weight:600; }
+  button.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); }
+  main { padding:12px 14px 120px; display:flex; flex-direction:column; gap:12px; }
+  #view { width:100%; border-radius:12px; border:1px solid var(--line); background:#000; min-height:120px; object-fit:contain; }
+  #view.off { opacity:.25; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .card.approval { border-color:var(--warn); }
+  .card .row { display:flex; gap:8px; margin-top:10px; }
+  .card .row button { flex:1; padding:14px; font-size:16px; }
+  .yes { background:var(--ok); color:#06210f; font-weight:600; }
+  .no { background:var(--bad); }
+  #feed { display:flex; flex-direction:column; gap:4px; font-size:13.5px; }
+  .ev { color:var(--dim); white-space:pre-wrap; word-break:break-word; }
+  .ev.say { color:var(--text); background:var(--card); padding:8px 10px; border-radius:10px; }
+  .ev.done { color:var(--ok); }
+  .ev.fail { color:var(--bad); }
+  .ev.surprise { color:var(--warn); }
+  footer { position:fixed; left:0; right:0; bottom:0; display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); }
+  footer textarea { flex:1; resize:none; height:46px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); padding:11px 12px; font:inherit; }
+  input.answer { width:100%; margin-top:8px; padding:11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <span id="dot" class="dot"></span>
+  <h1>Relay</h1>
+  <button class="ghost" id="viewBtn">View</button>
+  <button class="stop" id="stopBtn">Stop</button>
+</header>
+<main>
+  <img id="view" alt="Live view of your PC">
+  <div id="cards"></div>
+  <div id="feed"></div>
+</main>
+<footer>
+  <textarea id="task" placeholder="What should your PC do?" enterkeyhint="send"></textarea>
+  <button id="mic" class="ghost" hidden>🎤</button>
+  <button id="go">Go</button>
+</footer>
+<script>
+const token = new URLSearchParams(location.search).get("token");
+const $ = (id) => document.getElementById(id);
+let ws, viewOn = true, retry = 500;
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+  ws.onopen = () => { $("dot").classList.add("on"); retry = 500; send({ type: "view", on: viewOn }); };
+  ws.onclose = () => { $("dot").classList.remove("on"); setTimeout(connect, retry = Math.min(retry * 2, 8000)); };
+  ws.onmessage = (m) => handle(JSON.parse(m.data));
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function line(text, cls = "") {
+  const d = document.createElement("div");
+  d.className = "ev " + cls;
+  d.textContent = text;
+  $("feed").prepend(d);
+  while ($("feed").children.length > 200) $("feed").lastChild.remove();
+}
+
+function card(id, kind, text, withInput) {
+  const c = document.createElement("div");
+  c.className = "card " + kind;
+  c.id = "c-" + id;
+  const p = document.createElement("div");
+  p.textContent = text;
+  c.append(p);
+  let input;
+  if (withInput) {
+    input = document.createElement("input");
+    input.className = "answer";
+    input.placeholder = "Your answer";
+    c.append(input);
+  }
+  const row = document.createElement("div");
+  row.className = "row";
+  const yes = document.createElement("button");
+  yes.className = "yes";
+  yes.textContent = withInput ? "Answer" : "Approve";
+  yes.onclick = () => { send({ type: "answer", id, text: withInput ? input.value : "yes" }); c.remove(); };
+  row.append(yes);
+  if (!withInput) {
+    const no = document.createElement("button");
+    no.className = "no";
+    no.textContent = "Deny";
+    no.onclick = () => { send({ type: "answer", id, text: "no" }); c.remove(); };
+    row.append(no);
+  }
+  c.append(row);
+  $("cards").prepend(c);
+  if (navigator.vibrate) navigator.vibrate(120);
+}
+
+function handle(e) {
+  switch (e.type) {
+    case "frame": $("view").src = "data:image/jpeg;base64," + e.jpeg; break;
+    case "started": line("▶ " + e.text); break;
+    case "thinking": line(`… thinking (model call ${e.turn})`); break;
+    case "acted": line(`✓ ${e.text}  ${e.ms} ms`); break;
+    case "checked": line(`✔ confirmed ${e.text}`); break;
+    case "surprise": line("↻ " + e.why, "surprise"); break;
+    case "say": line(e.text, "say"); break;
+    case "ask": card(e.id, "question", e.text, true); break;
+    case "approval": card(e.id, "approval", "Allow this? " + e.reason, false); break;
+    case "resolved": { const c = $("c-" + e.id); if (c) c.remove(); line(e.ok ? "approved" : "denied"); break; }
+    case "done": line(`Done: ${e.summary}\n${e.model_calls} model calls · ${e.actions} actions · ${(e.ms / 1000).toFixed(1)} s`, "done"); break;
+    case "failed": line("Failed: " + e.error, "fail"); break;
+  }
+}
+
+function go() {
+  const t = $("task").value.trim();
+  if (!t) return;
+  send({ type: "task", text: t });
+  $("task").value = "";
+}
+$("go").onclick = go;
+$("task").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } };
+$("stopBtn").onclick = () => send({ type: "stop" });
+$("viewBtn").onclick = () => { viewOn = !viewOn; $("view").classList.toggle("off", !viewOn); send({ type: "view", on: viewOn }); };
+
+// Voice input where the browser allows it (needs HTTPS, e.g. through Tailscale).
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR && window.isSecureContext) {
+  const mic = $("mic");
+  mic.hidden = false;
+  const rec = new SR();
+  rec.interimResults = true;
+  rec.onresult = (e) => { $("task").value = Array.from(e.results).map((r) => r[0].transcript).join(""); };
+  rec.onend = () => { mic.textContent = "🎤"; if ($("task").value.trim()) go(); };
+  mic.onclick = () => { mic.textContent = "●"; rec.start(); };
+}
+connect();
+</script>
+</body>
+</html>
