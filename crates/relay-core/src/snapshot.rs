@@ -138,10 +138,8 @@ mod tests {
 
     #[test]
     fn find_prefers_exact() {
-        let s = Snapshot {
-            elements: vec![el(1, "button", "Send later"), el(2, "button", "Send")],
-            ..Default::default()
-        };
+        let s =
+            Snapshot { elements: vec![el(1, "button", "Send later"), el(2, "button", "Send")], ..Default::default() };
         assert_eq!(s.find_by_name("send", Some("button"))[0].id, 2);
     }
 

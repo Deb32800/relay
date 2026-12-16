@@ -40,11 +40,14 @@ fn norm(s: &str) -> String {
 fn looks_like_url(s: &str) -> bool {
     s.contains("://") || s.starts_with("www.") || {
         let host = s.split('/').next().unwrap_or("");
-        const FILE_EXT: &[&str] = &["txt", "pdf", "docx", "xlsx", "pptx", "csv", "png", "jpg", "jpeg", "exe", "zip", "json", "md"];
+        const FILE_EXT: &[&str] =
+            &["txt", "pdf", "docx", "xlsx", "pptx", "csv", "png", "jpg", "jpeg", "exe", "zip", "json", "md"];
         !host.contains(' ')
             && host.contains('.')
             && host.rsplit('.').next().is_some_and(|tld| {
-                (2..=6).contains(&tld.len()) && tld.chars().all(|c| c.is_ascii_alphabetic()) && !FILE_EXT.contains(&tld.to_lowercase().as_str())
+                (2..=6).contains(&tld.len())
+                    && tld.chars().all(|c| c.is_ascii_alphabetic())
+                    && !FILE_EXT.contains(&tld.to_lowercase().as_str())
             })
     }
 }
@@ -79,7 +82,11 @@ pub async fn open(what: &str) -> Result<()> {
     let target: String = if let Some(a) = alias(what) {
         a.into()
     } else if looks_like_url(what) && !std::path::Path::new(what).exists() {
-        if what.contains("://") { what.into() } else { format!("https://{what}") }
+        if what.contains("://") {
+            what.into()
+        } else {
+            format!("https://{what}")
+        }
     } else if std::path::Path::new(what).exists() || what.contains(':') {
         what.into()
     } else {
@@ -121,7 +128,14 @@ fn shell_execute(target: &str) -> Result<()> {
         (target.to_string(), String::new())
     };
     let r = unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(file.as_str()), &HSTRING::from(args.as_str()), None, SW_SHOWNORMAL)
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from(file.as_str()),
+            &HSTRING::from(args.as_str()),
+            None,
+            SW_SHOWNORMAL,
+        )
     };
     if (r.0 as isize) <= 32 {
         bail!("Windows could not open {target:?}");

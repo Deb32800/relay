@@ -32,10 +32,7 @@ pub struct Shot {
 
 impl Shot {
     pub fn to_screen(&self, x: i32, y: i32) -> (i32, i32) {
-        (
-            self.origin_x + (x as f32 / self.scale).round() as i32,
-            self.origin_y + (y as f32 / self.scale).round() as i32,
-        )
+        (self.origin_x + (x as f32 / self.scale).round() as i32, self.origin_y + (y as f32 / self.scale).round() as i32)
     }
 }
 

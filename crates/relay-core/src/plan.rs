@@ -40,29 +40,64 @@ pub enum Button {
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Action {
     /// Real mouse click (needs the foreground).
-    Click { target: Target, button: Button, count: u8 },
+    Click {
+        target: Target,
+        button: Button,
+        count: u8,
+    },
     /// Press a control through UI Automation: no mouse, works in the background.
-    Invoke { target: Target },
+    Invoke {
+        target: Target,
+    },
     /// Set a field's text through UI Automation: no keyboard, works in the background.
-    Set { target: Target, text: String },
-    Focus { target: Target },
+    Set {
+        target: Target,
+        text: String,
+    },
+    Focus {
+        target: Target,
+    },
     /// Type into whatever has focus (needs the foreground).
-    Type { text: String },
+    Type {
+        text: String,
+    },
     /// Key chord, e.g. `ctrl+shift+t`.
-    Press { keys: Vec<String> },
-    Scroll { target: Option<Target>, dy: i32 },
+    Press {
+        keys: Vec<String>,
+    },
+    Scroll {
+        target: Option<Target>,
+        dy: i32,
+    },
     /// Open an app, URL, file or folder directly, without clicking through menus.
-    Open { what: String },
+    Open {
+        what: String,
+    },
     /// Run a PowerShell command. Always asks the user first.
-    Shell { command: String },
-    Wait { ms: u32 },
-    Say { text: String },
+    Shell {
+        command: String,
+    },
+    Wait {
+        ms: u32,
+    },
+    Say {
+        text: String,
+    },
     /// Ask the user something and stop until they answer.
-    Ask { text: String },
-    Note { text: String },
+    Ask {
+        text: String,
+    },
+    Note {
+        text: String,
+    },
     /// Run a saved skill: `skill send-email to="ravi@x.com" subject="Hi"`.
-    Skill { name: String, args: Vec<(String, String)> },
-    Done { summary: String },
+    Skill {
+        name: String,
+        args: Vec<(String, String)>,
+    },
+    Done {
+        summary: String,
+    },
 }
 
 impl Action {
@@ -104,9 +139,35 @@ fn bad<T>(msg: impl Into<String>) -> Result<T, ParseError> {
 }
 
 pub const ROLES: &[&str] = &[
-    "button", "edit", "link", "checkbox", "radio", "menuitem", "menu", "tab", "tabitem", "list", "listitem",
-    "combobox", "text", "document", "tree", "treeitem", "slider", "hyperlink", "image", "pane", "window",
-    "group", "toolbar", "dataitem", "table", "spinner", "splitbutton", "header", "headeritem",
+    "button",
+    "edit",
+    "link",
+    "checkbox",
+    "radio",
+    "menuitem",
+    "menu",
+    "tab",
+    "tabitem",
+    "list",
+    "listitem",
+    "combobox",
+    "text",
+    "document",
+    "tree",
+    "treeitem",
+    "slider",
+    "hyperlink",
+    "image",
+    "pane",
+    "window",
+    "group",
+    "toolbar",
+    "dataitem",
+    "table",
+    "spinner",
+    "splitbutton",
+    "header",
+    "headeritem",
 ];
 
 /// Split a line into words; "quoted strings" keep spaces and support \" \\ \n \t.

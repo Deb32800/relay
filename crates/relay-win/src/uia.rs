@@ -37,7 +37,9 @@ impl Uia {
         let (tx, rx) = mpsc::channel::<Job>();
         let (ready_tx, ready_rx) = mpsc::channel::<Result<()>>();
         std::thread::Builder::new().name("relay-uia".into()).spawn(move || {
-            let ctx = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }.map_err(anyhow::Error::from).and_then(|_| Ctx::new());
+            let ctx = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }
+                .map_err(anyhow::Error::from)
+                .and_then(|_| Ctx::new());
             let mut ctx = match ctx {
                 Ok(c) => {
                     let _ = ready_tx.send(Ok(()));
@@ -227,7 +229,9 @@ impl Ctx {
             if let Ok(p) = e.GetCurrentPatternAs::<IUIAutomationExpandCollapsePattern>(UIA_ExpandCollapsePatternId) {
                 return Ok(p.Expand()?);
             }
-            if let Ok(p) = e.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(UIA_LegacyIAccessiblePatternId) {
+            if let Ok(p) =
+                e.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(UIA_LegacyIAccessiblePatternId)
+            {
                 return Ok(p.DoDefaultAction()?);
             }
         }
@@ -322,7 +326,8 @@ fn process_name(pid: u32) -> String {
         let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
         let mut buf = [0u16; 520];
         let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let ok =
+            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
         let _ = windows::Win32::Foundation::CloseHandle(h);
         if !ok {
             return String::new();

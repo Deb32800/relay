@@ -92,11 +92,18 @@ async fn ws(State(s): State<AppState>, Query(q): Query<Auth>, up: WebSocketUpgra
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum In {
-    Task { text: String },
-    Answer { id: String, text: String },
+    Task {
+        text: String,
+    },
+    Answer {
+        id: String,
+        text: String,
+    },
     Stop,
     /// Live view on or off (off saves the phone's battery and data).
-    View { on: bool },
+    View {
+        on: bool,
+    },
 }
 
 async fn session(sock: WebSocket, c: Controls) {

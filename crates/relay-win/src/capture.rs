@@ -23,7 +23,14 @@ pub fn window(h: isize) -> Result<Shot> {
         GetWindowRect(w, &mut win)?;
         // The visible frame, without the invisible resize borders.
         let mut vis = RECT::default();
-        if DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, &mut vis as *mut _ as *mut _, std::mem::size_of::<RECT>() as u32).is_err() {
+        if DwmGetWindowAttribute(
+            w,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            &mut vis as *mut _ as *mut _,
+            std::mem::size_of::<RECT>() as u32,
+        )
+        .is_err()
+        {
             vis = win;
         }
         let (ww, wh) = (win.right - win.left, win.bottom - win.top);
@@ -81,11 +88,6 @@ pub fn window(h: isize) -> Result<Shot> {
         };
         let mut jpeg = Vec::new();
         img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 72))?;
-        Ok(Shot {
-            image: Image { mime: "image/jpeg", bytes: jpeg },
-            origin_x: vis.left,
-            origin_y: vis.top,
-            scale,
-        })
+        Ok(Shot { image: Image { mime: "image/jpeg", bytes: jpeg }, origin_x: vis.left, origin_y: vis.top, scale })
     }
 }

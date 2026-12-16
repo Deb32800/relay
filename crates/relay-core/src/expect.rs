@@ -57,22 +57,15 @@ pub fn resolve<'a>(target: &Target, origin: &Snapshot, now: &'a Snapshot) -> Opt
 /// nearest position breaking ties.
 pub fn same_element<'a>(was: &Element, now: &'a Snapshot) -> Option<&'a Element> {
     if !was.automation_id.is_empty() {
-        if let Some(e) = now
-            .elements
-            .iter()
-            .find(|e| e.automation_id == was.automation_id && e.role == was.role)
-        {
+        if let Some(e) = now.elements.iter().find(|e| e.automation_id == was.automation_id && e.role == was.role) {
             return Some(e);
         }
     }
     let (cx, cy) = was.rect.center();
-    now.elements
-        .iter()
-        .filter(|e| e.role == was.role && norm(&e.name) == norm(&was.name))
-        .min_by_key(|e| {
-            let (x, y) = e.rect.center();
-            ((x - cx) as i64).pow(2) + ((y - cy) as i64).pow(2)
-        })
+    now.elements.iter().filter(|e| e.role == was.role && norm(&e.name) == norm(&was.name)).min_by_key(|e| {
+        let (x, y) = e.rect.center();
+        ((x - cx) as i64).pow(2) + ((y - cy) as i64).pow(2)
+    })
 }
 
 fn present(s: &Snapshot, name: &str, role: Option<&str>) -> bool {
@@ -88,10 +81,9 @@ pub fn check(e: &Expectation, origin: &Snapshot, before: &Snapshot, now: &Snapsh
             norm(&now.window).contains(&norm(contains)),
             format!("window is {:?}, expected it to contain {:?}", now.window, contains),
         ),
-        Expectation::App { name } => ok(
-            norm(&now.app).contains(&norm(name)),
-            format!("app is {:?}, expected {:?}", now.app, name),
-        ),
+        Expectation::App { name } => {
+            ok(norm(&now.app).contains(&norm(name)), format!("app is {:?}, expected {:?}", now.app, name))
+        }
         Expectation::Exists { name, role } => ok(
             present(now, name, role.as_deref()),
             format!("no {} {:?} on screen", role.as_deref().unwrap_or("element"), name),
@@ -109,16 +101,12 @@ pub fn check(e: &Expectation, origin: &Snapshot, before: &Snapshot, now: &Snapsh
             None => Outcome::NotYet("the field is not on screen".into()),
         },
         Expectation::Focus { name } => match now.focused() {
-            Some(f) => ok(
-                norm(&f.name).contains(&norm(name)),
-                format!("focus is on {:?}, expected {:?}", f.name, name),
-            ),
+            Some(f) => {
+                ok(norm(&f.name).contains(&norm(name)), format!("focus is on {:?}, expected {:?}", f.name, name))
+            }
             None => Outcome::NotYet(format!("nothing focused, expected {name:?}")),
         },
-        Expectation::Changed => ok(
-            now.fingerprint() != before.fingerprint(),
-            "nothing changed on screen".into(),
-        ),
+        Expectation::Changed => ok(now.fingerprint() != before.fingerprint(), "nothing changed on screen".into()),
     }
 }
 

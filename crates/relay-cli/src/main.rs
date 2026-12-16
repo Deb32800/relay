@@ -60,7 +60,9 @@ enum Cmd {
 }
 
 fn parse_kv(s: &str) -> Result<(String, String), String> {
-    s.split_once('=').map(|(k, v)| (k.trim().to_string(), v.to_string())).ok_or_else(|| format!("expected name=value, got {s:?}"))
+    s.split_once('=')
+        .map(|(k, v)| (k.trim().to_string(), v.to_string()))
+        .ok_or_else(|| format!("expected name=value, got {s:?}"))
 }
 
 /// Skills that ship with Relay, installed on first run.
@@ -124,7 +126,9 @@ async fn main() -> Result<()> {
         Some(Cmd::Run { task, learn, params }) => {
             run(task.join(" "), agent(&cli.model, cli.yes, cli.no_vision, skills)?, learn, params).await
         }
-        None if !cli.task.is_empty() => run(cli.task.join(" "), agent(&cli.model, cli.yes, cli.no_vision, skills)?, None, vec![]).await,
+        None if !cli.task.is_empty() => {
+            run(cli.task.join(" "), agent(&cli.model, cli.yes, cli.no_vision, skills)?, None, vec![]).await
+        }
         None => {
             println!("Usage: relay \"what to do\"   (relay --help for more)");
             Ok(())
@@ -331,7 +335,8 @@ done "Sent the weekly report to Ravi""#
         println!("\n=== {label} ===");
         let hub = Hub::new(true);
         terminal_quiet(&hub);
-        let agent = Agent::new(Arc::new(Scripted::new(replies, latency)), hub, SkillStore::default(), AgentConfig::default());
+        let agent =
+            Agent::new(Arc::new(Scripted::new(replies, latency)), hub, SkillStore::default(), AgentConfig::default());
         let app = FakeMail::new(Duration::from_millis(150));
         let r = agent.run("Email Ravi the weekly report", &app, Arc::new(AtomicBool::new(false))).await?;
         println!("{} model calls, {} actions, {:.1} s", r.model_calls, r.actions, r.ms as f64 / 1000.0);

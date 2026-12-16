@@ -117,7 +117,9 @@ pub fn render_expect(e: &Expectation) -> String {
         Expectation::App { name } => format!("expect app {}", quote(name)),
         Expectation::Exists { name, role: r } => format!("expect exists {}{}", quote(name), role(r)),
         Expectation::Gone { name, role: r } => format!("expect gone {}{}", quote(name), role(r)),
-        Expectation::Value { target, contains } => format!("expect value {} {}", render_target(target), quote(contains)),
+        Expectation::Value { target, contains } => {
+            format!("expect value {} {}", render_target(target), quote(contains))
+        }
         Expectation::Focus { name } => format!("expect focus {}", quote(name)),
         Expectation::Changed => "expect changed".into(),
     }
@@ -286,7 +288,8 @@ impl Recorder {
 
     /// Finish into a skill; see [`Skill::parameterize`] for `params`.
     pub fn finish(self, name: &str, description: &str, params: &[(String, String)]) -> Skill {
-        Skill { name: name.into(), description: description.into(), params: vec![], steps: self.steps }.parameterize(params)
+        Skill { name: name.into(), description: description.into(), params: vec![], steps: self.steps }
+            .parameterize(params)
     }
 
     pub fn len(&self) -> usize {
@@ -327,12 +330,14 @@ set "Subject" edit "{{subject}}"
     #[test]
     fn instantiate_fills_and_requires_params() {
         let sk = Skill::parse(SRC).unwrap();
-        let steps = sk
-            .instantiate(&[("to".into(), "ravi@x.com".into()), ("subject".into(), "Hi \"there\"".into())])
-            .unwrap();
+        let steps =
+            sk.instantiate(&[("to".into(), "ravi@x.com".into()), ("subject".into(), "Hi \"there\"".into())]).unwrap();
         assert_eq!(
             steps[2].action,
-            Action::Set { target: Target::Name { name: "To".into(), role: Some("edit".into()) }, text: "ravi@x.com".into() }
+            Action::Set {
+                target: Target::Name { name: "To".into(), role: Some("edit".into()) },
+                text: "ravi@x.com".into()
+            }
         );
         assert!(matches!(sk.instantiate(&[("to".into(), "x".into())]), Err(SkillError::MissingArg(_))));
     }
@@ -340,7 +345,13 @@ set "Subject" edit "{{subject}}"
     #[test]
     fn recorder_makes_portable_parameterized_skill() {
         let origin = Snapshot {
-            elements: vec![Element { id: 7, role: "edit".into(), name: "Search".into(), enabled: true, ..Default::default() }],
+            elements: vec![Element {
+                id: 7,
+                role: "edit".into(),
+                name: "Search".into(),
+                enabled: true,
+                ..Default::default()
+            }],
             ..Default::default()
         };
         let mut r = Recorder::default();

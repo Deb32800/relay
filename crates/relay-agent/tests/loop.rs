@@ -30,7 +30,10 @@ fn stop() -> Arc<AtomicBool> {
 async fn whole_task_in_one_model_call() {
     let app = FakeMail::new(Duration::from_millis(80));
     let hub = Hub::new(true);
-    let r = agent(vec![FULL_PLAN], hub, SkillStore::default()).run("email Ravi the weekly report", &app, stop()).await.unwrap();
+    let r = agent(vec![FULL_PLAN], hub, SkillStore::default())
+        .run("email Ravi the weekly report", &app, stop())
+        .await
+        .unwrap();
     assert!(r.ok, "{}", r.summary);
     assert_eq!(r.model_calls, 1);
     assert_eq!(r.actions, 6);
@@ -82,7 +85,10 @@ async fn learned_skill_replays_with_new_arguments() {
     let app2 = FakeMail::new(Duration::from_millis(20));
     let call = r#"skill "send-email" to="maya@example.com" subject="Q3 numbers"
 done "sent""#;
-    let r2 = agent(vec![call], hub, SkillStore::from_skills(vec![skill])).run("email Maya the Q3 numbers", &app2, stop()).await.unwrap();
+    let r2 = agent(vec![call], hub, SkillStore::from_skills(vec![skill]))
+        .run("email Maya the Q3 numbers", &app2, stop())
+        .await
+        .unwrap();
     assert!(r2.ok, "{}", r2.summary);
     assert_eq!(r2.model_calls, 1);
     assert_eq!(app2.sent(), vec!["Q3 numbers"]);

@@ -24,17 +24,58 @@ pub enum Policy {
 }
 
 const RISKY_WORDS: &[&str] = &[
-    "send", "delete", "remove", "discard", "pay", "buy", "purchase", "order", "checkout", "check out",
-    "submit", "post", "publish", "tweet", "transfer", "withdraw", "sign", "uninstall", "format", "erase",
-    "empty trash", "empty recycle", "reset", "unsubscribe", "accept", "approve", "share", "merge", "deploy",
+    "send",
+    "delete",
+    "remove",
+    "discard",
+    "pay",
+    "buy",
+    "purchase",
+    "order",
+    "checkout",
+    "check out",
+    "submit",
+    "post",
+    "publish",
+    "tweet",
+    "transfer",
+    "withdraw",
+    "sign",
+    "uninstall",
+    "format",
+    "erase",
+    "empty trash",
+    "empty recycle",
+    "reset",
+    "unsubscribe",
+    "accept",
+    "approve",
+    "share",
+    "merge",
+    "deploy",
 ];
 
 const CHAT_FIELDS: &[&str] = &["message", "chat", "reply", "comment", "compose", "write a", "type a", "post"];
 
 const BLOCKED_SHELL: &[&str] = &[
-    "format ", "format-volume", "diskpart", "bcdedit", "cipher /w", "rd /s /q c:\\", "remove-item -recurse -force c:\\",
-    "rm -rf /", "del /s /q c:\\", "reg delete hklm", "vssadmin delete", "wbadmin delete", "clear-disk",
-    "invoke-expression (new-object", "iex (iwr", "iex(iwr", "set-mppreference -disable", "netsh advfirewall set allprofiles state off",
+    "format ",
+    "format-volume",
+    "diskpart",
+    "bcdedit",
+    "cipher /w",
+    "rd /s /q c:\\",
+    "remove-item -recurse -force c:\\",
+    "rm -rf /",
+    "del /s /q c:\\",
+    "reg delete hklm",
+    "vssadmin delete",
+    "wbadmin delete",
+    "clear-disk",
+    "invoke-expression (new-object",
+    "iex (iwr",
+    "iex(iwr",
+    "set-mppreference -disable",
+    "netsh advfirewall set allprofiles state off",
 ];
 
 const RUNNABLE_EXT: &[&str] = &[".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".scr", ".lnk", ".reg", ".hta"];
@@ -66,10 +107,12 @@ fn raw_judge(action: &Action, target: Option<&Element>, focused: Option<&Element
             }
             confirm(format!("Run this command? {command}"))
         }
-        Action::Click { .. } | Action::Invoke { .. } => match target.and_then(|t| risky_name(&t.name).map(|w| (t, w))) {
-            Some((t, w)) => confirm(format!("{} \"{}\" ({w})", t.role, t.name)),
-            None => Verdict::Allow,
-        },
+        Action::Click { .. } | Action::Invoke { .. } => {
+            match target.and_then(|t| risky_name(&t.name).map(|w| (t, w))) {
+                Some((t, w)) => confirm(format!("{} \"{}\" ({w})", t.role, t.name)),
+                None => Verdict::Allow,
+            }
+        }
         Action::Set { .. } | Action::Type { .. } => {
             let field = target.or(focused);
             match field {

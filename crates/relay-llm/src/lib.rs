@@ -93,7 +93,8 @@ pub fn preset_names() -> Vec<&'static str> {
 
 /// Build one provider from `provider:model`.
 pub fn from_spec_one(spec: &str) -> Result<BoxProvider> {
-    let (vendor, model) = spec.split_once(':').ok_or_else(|| anyhow!("model must look like provider:model, got {spec:?}"))?;
+    let (vendor, model) =
+        spec.split_once(':').ok_or_else(|| anyhow!("model must look like provider:model, got {spec:?}"))?;
     let vendor = vendor.trim().to_lowercase();
     let model = model.trim().to_string();
     if model.is_empty() {

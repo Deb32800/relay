@@ -17,7 +17,8 @@ use tokio::sync::mpsc;
 const API: &str = "https://api.anthropic.com/v1/messages";
 const VERSION: &str = "2023-06-01";
 const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
-const FALLBACK_MODELS: &[&str] = &["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-fable-5-2"];
+const FALLBACK_MODELS: &[&str] =
+    &["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-fable-5-2"];
 
 pub struct Anthropic {
     model: String,

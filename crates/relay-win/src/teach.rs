@@ -107,7 +107,17 @@ fn key_name(vk: u16) -> Option<String> {
 fn is_modifier(vk: u16) -> bool {
     matches!(
         VIRTUAL_KEY(vk),
-        VK_SHIFT | VK_LSHIFT | VK_RSHIFT | VK_CONTROL | VK_LCONTROL | VK_RCONTROL | VK_MENU | VK_LMENU | VK_RMENU | VK_LWIN | VK_RWIN
+        VK_SHIFT
+            | VK_LSHIFT
+            | VK_RSHIFT
+            | VK_CONTROL
+            | VK_LCONTROL
+            | VK_RCONTROL
+            | VK_MENU
+            | VK_LMENU
+            | VK_RMENU
+            | VK_LWIN
+            | VK_RWIN
     )
 }
 
@@ -223,13 +233,28 @@ pub async fn record(name: &str, description: &str, mut on_step: impl FnMut(&str)
 }
 
 fn pressable(role: &str) -> bool {
-    matches!(role, "button" | "link" | "menuitem" | "tabitem" | "checkbox" | "radio" | "listitem" | "treeitem" | "splitbutton" | "dataitem")
+    matches!(
+        role,
+        "button"
+            | "link"
+            | "menuitem"
+            | "tabitem"
+            | "checkbox"
+            | "radio"
+            | "listitem"
+            | "treeitem"
+            | "splitbutton"
+            | "dataitem"
+    )
 }
 
 async fn save_typing(uia: &Uia, t: Typing, steps: &mut Vec<Step>, add: &mut impl FnMut(&mut Vec<Step>, Action)) {
     let target = Target::Name { name: t.field.name.clone(), role: Some(t.field.role.clone()) };
     if t.field.secret {
-        add(steps, Action::Ask { text: format!("Please type your password into \"{}\", then answer done.", t.field.name) });
+        add(
+            steps,
+            Action::Ask { text: format!("Please type your password into \"{}\", then answer done.", t.field.name) },
+        );
         return;
     }
     // Read the field's final text, so typos and corrections do not matter.

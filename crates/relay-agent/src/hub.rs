@@ -10,19 +10,61 @@ use tokio::sync::{broadcast, oneshot};
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    Started { task: String, text: String },
-    Thinking { task: String, turn: u32, model: String },
-    Acted { task: String, text: String, ms: u64 },
+    Started {
+        task: String,
+        text: String,
+    },
+    Thinking {
+        task: String,
+        turn: u32,
+        model: String,
+    },
+    Acted {
+        task: String,
+        text: String,
+        ms: u64,
+    },
     /// An expectation confirmed locally, with no model call.
-    Checked { task: String, text: String, ms: u64 },
+    Checked {
+        task: String,
+        text: String,
+        ms: u64,
+    },
     /// Reality differed from the plan; the model is asked again.
-    Surprise { task: String, why: String },
-    Say { task: String, text: String },
-    Ask { task: String, id: String, text: String },
-    Approval { task: String, id: String, reason: String },
-    Resolved { id: String, ok: bool },
-    Done { task: String, summary: String, model_calls: u32, actions: u32, checks: u32, ms: u64 },
-    Failed { task: String, error: String },
+    Surprise {
+        task: String,
+        why: String,
+    },
+    Say {
+        task: String,
+        text: String,
+    },
+    Ask {
+        task: String,
+        id: String,
+        text: String,
+    },
+    Approval {
+        task: String,
+        id: String,
+        reason: String,
+    },
+    Resolved {
+        id: String,
+        ok: bool,
+    },
+    Done {
+        task: String,
+        summary: String,
+        model_calls: u32,
+        actions: u32,
+        checks: u32,
+        ms: u64,
+    },
+    Failed {
+        task: String,
+        error: String,
+    },
 }
 
 enum Pending {

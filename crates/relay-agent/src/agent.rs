@@ -433,9 +433,10 @@ impl Agent {
 
 fn action_target(a: &Action) -> Option<&Target> {
     match a {
-        Action::Click { target, .. } | Action::Invoke { target } | Action::Set { target, .. } | Action::Focus { target } => {
-            Some(target)
-        }
+        Action::Click { target, .. }
+        | Action::Invoke { target }
+        | Action::Set { target, .. }
+        | Action::Focus { target } => Some(target),
         Action::Scroll { target, .. } => target.as_ref(),
         _ => None,
     }
@@ -464,11 +465,15 @@ fn to_op(a: &Action, el: Option<Element>, shot: Option<&Shot>) -> Result<Op> {
             (_, Some((x, y))) => Op::Click { x, y, button: Default::default(), count: 1 },
             (None, None) => bail!("nothing to invoke"),
         },
-        Action::Set { text, .. } => Op::Set { el: el.ok_or_else(|| anyhow::anyhow!("no field there"))?, text: text.clone() },
+        Action::Set { text, .. } => {
+            Op::Set { el: el.ok_or_else(|| anyhow::anyhow!("no field there"))?, text: text.clone() }
+        }
         Action::Focus { .. } => Op::Focus { el: el.ok_or_else(|| anyhow::anyhow!("no element there"))? },
         Action::Type { text } => Op::Type { text: text.clone() },
         Action::Press { keys } => Op::Keys { keys: keys.clone() },
-        Action::Scroll { dy, .. } => Op::Scroll { at: point(tgt, shot), el: if point(tgt, shot).is_some() { None } else { el }, dy: *dy },
+        Action::Scroll { dy, .. } => {
+            Op::Scroll { at: point(tgt, shot), el: if point(tgt, shot).is_some() { None } else { el }, dy: *dy }
+        }
         Action::Open { what } => Op::Open { what: what.clone() },
         Action::Shell { command } => Op::Shell { command: command.clone() },
         other => bail!("not an operation: {other:?}"),
