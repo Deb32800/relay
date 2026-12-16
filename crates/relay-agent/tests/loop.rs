@@ -29,7 +29,7 @@ fn stop() -> Arc<AtomicBool> {
 #[tokio::test]
 async fn whole_task_in_one_model_call() {
     let app = FakeMail::new(Duration::from_millis(80));
-    let hub = Hub { auto_approve: true, ..Default::default() };
+    let hub = Hub::new(true);
     let r = agent(vec![FULL_PLAN], hub, SkillStore::default()).run("email Ravi the weekly report", &app, stop()).await.unwrap();
     assert!(r.ok, "{}", r.summary);
     assert_eq!(r.model_calls, 1);
@@ -40,7 +40,7 @@ async fn whole_task_in_one_model_call() {
 #[tokio::test]
 async fn failed_expectation_replans() {
     let app = FakeMail::new(Duration::from_millis(30));
-    let hub = Hub { auto_approve: true, ..Default::default() };
+    let hub = Hub::new(true);
     let wrong = "open \"mail\"\nexpect window \"Calendar\"\ndone \"should not get here\"";
     let fix = "done \"inbox is open\"";
     let r = agent(vec![wrong, fix], hub, SkillStore::default()).run("open mail", &app, stop()).await.unwrap();
@@ -69,7 +69,7 @@ async fn declined_send_stops_and_sends_nothing() {
 
 #[tokio::test]
 async fn learned_skill_replays_with_new_arguments() {
-    let hub = Hub { auto_approve: true, ..Default::default() };
+    let hub = Hub::new(true);
     let app = FakeMail::new(Duration::from_millis(20));
     let r = agent(vec![FULL_PLAN], hub.clone(), SkillStore::default()).run("email Ravi", &app, stop()).await.unwrap();
     let skill = r.recorder.finish(
@@ -91,7 +91,7 @@ done "sent""#;
 #[tokio::test]
 async fn missing_element_replans_instead_of_guessing() {
     let app = FakeMail::new(Duration::from_millis(10));
-    let hub = Hub { auto_approve: true, ..Default::default() };
+    let hub = Hub::new(true);
     let r = agent(vec!["invoke \"Nonexistent\" button", "done \"gave up\""], hub, SkillStore::default())
         .run("x", &app, stop())
         .await

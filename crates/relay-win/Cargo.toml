@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
-[dependencies]
+[target.'cfg(windows)'.dependencies]
 relay-core.workspace = true
 relay-agent.workspace = true
 relay-llm.workspace = true

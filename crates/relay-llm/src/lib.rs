@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn spec_errors_are_clear() {
         assert!(from_spec_one("nocolon").is_err());
-        assert!(from_spec_one("nosuch:model").unwrap_err().to_string().contains("known"));
+        assert!(from_spec_one("nosuch:model").err().unwrap().to_string().contains("known"));
         assert!(from_spec_one("ollama:qwen").is_ok());
     }
 }

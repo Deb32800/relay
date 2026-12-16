@@ -2,10 +2,9 @@ use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use relay_agent::{fake::FakeMail, Agent, AgentConfig, Event, Hub, SkillStore};
 use relay_core::safety::Policy;
-use std::io::BufRead;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use std::time::Duration;
 
 #[derive(Parser)]
@@ -138,7 +137,7 @@ fn agent(model: &Option<String>, yes: bool, no_vision: bool, skills: SkillStore)
         "choose a model with --model or RELAY_MODEL, e.g. ollama:qwen3-vl (free, local) or gemini:gemini-flash-latest. See `relay models`.",
     )?;
     let provider = relay_llm::from_spec(&spec)?;
-    let hub = Hub { auto_approve: yes, ..Default::default() };
+    let hub = Hub::new(yes);
     let cfg = AgentConfig {
         vision: if no_vision { relay_agent::agent::Vision::Never } else { relay_agent::agent::Vision::Auto },
         policy: Policy::Careful,
@@ -148,6 +147,7 @@ fn agent(model: &Option<String>, yes: bool, no_vision: bool, skills: SkillStore)
 }
 
 /// Print events, and let typed lines answer approvals and questions.
+#[cfg(windows)]
 fn terminal(hub: &Hub) {
     let mut rx = hub.subscribe();
     tokio::spawn(async move {
@@ -172,7 +172,7 @@ fn terminal(hub: &Hub) {
     });
     let h = hub.clone();
     std::thread::spawn(move || {
-        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+        for line in std::io::BufRead::lines(std::io::stdin().lock()).map_while(Result::ok) {
             if let Some(id) = h.any_pending() {
                 h.answer(&id, line.trim());
             }
@@ -209,13 +209,13 @@ async fn serve(port: u16, agent: Arc<Agent>) -> Result<()> {
     relay_win::launch::warm_up();
     terminal(&agent.hub);
     let console = relay_win::foreground();
-    let running: Arc<Mutex<Vec<Arc<AtomicBool>>>> = Default::default();
+    let running: Arc<std::sync::Mutex<Vec<Arc<AtomicBool>>>> = Default::default();
 
     let stop_all = {
         let running = running.clone();
         Arc::new(move || {
             for s in running.lock().unwrap().iter() {
-                s.store(true, Ordering::Relaxed);
+                s.store(true, std::sync::atomic::Ordering::Relaxed);
             }
         })
     };
@@ -227,7 +227,7 @@ async fn serve(port: u16, agent: Arc<Agent>) -> Result<()> {
         tokio::spawn(async move {
             loop {
                 tokio::time::sleep(Duration::from_millis(50)).await;
-                if esc.swap(false, Ordering::Relaxed) {
+                if esc.swap(false, std::sync::atomic::Ordering::Relaxed) {
                     stop_all();
                 }
             }
@@ -329,7 +329,7 @@ done "Sent the weekly report to Ravi""#
     let mut results = vec![];
     for (label, replies) in [("one step per model call", step_by_step), ("Relay predict-and-check", planned)] {
         println!("\n=== {label} ===");
-        let hub = Hub { auto_approve: true, ..Default::default() };
+        let hub = Hub::new(true);
         terminal_quiet(&hub);
         let agent = Agent::new(Arc::new(Scripted::new(replies, latency)), hub, SkillStore::default(), AgentConfig::default());
         let app = FakeMail::new(Duration::from_millis(150));

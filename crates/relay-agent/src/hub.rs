@@ -55,6 +55,10 @@ fn short_id() -> String {
 }
 
 impl Hub {
+    pub fn new(auto_approve: bool) -> Self {
+        Self { auto_approve, ..Default::default() }
+    }
+
     pub fn emit(&self, e: Event) {
         let _ = self.tx.send(e);
     }

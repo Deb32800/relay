@@ -13,7 +13,6 @@ path = "src/main.rs"
 relay-core.workspace = true
 relay-llm.workspace = true
 relay-agent.workspace = true
-relay-remote.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
 tracing.workspace = true
@@ -23,3 +22,4 @@ dotenvy = "0.15"
 
 [target.'cfg(windows)'.dependencies]
 relay-win.workspace = true
+relay-remote.workspace = true
