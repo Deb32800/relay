@@ -78,7 +78,7 @@ impl Snapshot {
         let mut hits: Vec<&Element> = self
             .elements
             .iter()
-            .filter(|e| role.map_or(true, |r| e.role.eq_ignore_ascii_case(r)))
+            .filter(|e| role.is_none_or(|r| e.role.eq_ignore_ascii_case(r)))
             .filter(|e| norm(&e.name).contains(&n))
             .collect();
         hits.sort_by_key(|e| (norm(&e.name) != n, e.name.len()));

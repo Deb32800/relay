@@ -171,7 +171,7 @@ pub async fn record(name: &str, description: &str, mut on_step: impl FnMut(&str)
                 let chord = down(VK_CONTROL) || down(VK_MENU) || down(VK_LWIN) || down(VK_RWIN);
                 let name = key_name(vk);
                 // Letters, digits, punctuation, space and backspace are typing.
-                let text = !chord && name.as_deref().map_or(true, |k| k.len() == 1 || k == "space" || k == "backspace");
+                let text = !chord && name.as_deref().is_none_or(|k| k.len() == 1 || k == "space" || k == "backspace");
                 if text {
                     if typing.is_none() {
                         if let Ok(f) = uia.focused().await {
