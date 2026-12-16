@@ -114,19 +114,27 @@ impl Hub {
 mod tests {
     use super::*;
 
+    async fn next_approval(rx: &mut broadcast::Receiver<Event>) -> String {
+        loop {
+            if let Event::Approval { id, .. } = rx.recv().await.unwrap() {
+                return id;
+            }
+        }
+    }
+
     #[tokio::test]
     async fn approve_and_deny() {
         let hub = Hub::default();
         let mut rx = hub.subscribe();
         let h = hub.clone();
         let t = tokio::spawn(async move { h.approve("t", "Send?").await });
-        let Event::Approval { id, .. } = rx.recv().await.unwrap() else { panic!() };
+        let id = next_approval(&mut rx).await;
         assert!(hub.answer(&id, "yes"));
         assert!(t.await.unwrap());
 
         let h = hub.clone();
         let t = tokio::spawn(async move { h.approve("t", "Delete?").await });
-        let Event::Approval { id, .. } = rx.recv().await.unwrap() else { panic!() };
+        let id = next_approval(&mut rx).await;
         hub.answer(&id, "no");
         assert!(!t.await.unwrap());
     }
