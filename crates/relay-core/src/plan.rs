@@ -128,12 +128,13 @@ pub fn tokenize(line: &str) -> Result<Vec<Tok>, ParseError> {
                         closed = true;
                         break;
                     }
-                    '\\' => match chars.next() {
-                        Some('n') => s.push('\n'),
-                        Some('t') => s.push('\t'),
-                        Some(o) => s.push(o),
-                        None => break,
-                    },
+                    // Keep escapes for `unescape`, except \" which ends nothing.
+                    '\\' => {
+                        s.push('\\');
+                        if let Some(n) = chars.next() {
+                            s.push(n);
+                        }
+                    }
                     o => s.push(o),
                 }
             }
@@ -183,6 +184,32 @@ impl Tok {
     }
 }
 
+/// Resolve escapes in one pass: `\"` and `\\` always; `\n` and `\t` only in
+/// `typed` text. Any other backslash is literal, so `C:\Users\new` survives.
+pub fn unescape(raw: &str, typed: bool) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut it = raw.chars().peekable();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match it.peek() {
+            Some('"') | Some('\\') => out.push(it.next().unwrap()),
+            Some('n') if typed => {
+                it.next();
+                out.push('\n')
+            }
+            Some('t') if typed => {
+                it.next();
+                out.push('\t')
+            }
+            _ => out.push('\\'),
+        }
+    }
+    out
+}
+
 struct Cursor {
     toks: Vec<Tok>,
     i: usize,
@@ -202,8 +229,16 @@ impl Cursor {
     }
     fn quoted(&mut self, what: &str) -> Result<String, ParseError> {
         match self.next() {
-            Some(Tok::Quoted(s)) => Ok(s),
+            Some(Tok::Quoted(s)) => Ok(unescape(&s, false)),
             Some(Tok::Word(w)) => Ok(w), // be lenient with models that forget quotes
+            None => bad(format!("missing {what}")),
+        }
+    }
+    /// Text that is typed or shown: `\n` is a new line, `\t` a tab.
+    fn text(&mut self, what: &str) -> Result<String, ParseError> {
+        match self.next() {
+            Some(Tok::Quoted(s)) => Ok(unescape(&s, true)),
+            Some(Tok::Word(w)) => Ok(w),
             None => bad(format!("missing {what}")),
         }
     }
@@ -236,6 +271,7 @@ impl Cursor {
                 Ok(Target::Name { name, role: Some(w.to_lowercase()) })
             }
             Some(Tok::Quoted(name)) => {
+                let name = unescape(&name, false);
                 let role = self.peek_role();
                 if role.is_some() {
                     self.i += 1;
@@ -281,10 +317,10 @@ pub fn parse_line(raw: &str) -> Result<Line, ParseError> {
         "invoke" | "press#" => act(Action::Invoke { target: c.target()? }),
         "set" => {
             let target = c.target()?;
-            act(Action::Set { target, text: c.quoted("text")? })
+            act(Action::Set { target, text: c.text("text")? })
         }
         "focus" => act(Action::Focus { target: c.target()? }),
-        "type" => act(Action::Type { text: c.quoted("text")? }),
+        "type" => act(Action::Type { text: c.text("text")? }),
         "press" | "key" => {
             let chord = match c.next() {
                 Some(t) => t.text().to_lowercase(),
@@ -305,10 +341,10 @@ pub fn parse_line(raw: &str) -> Result<Line, ParseError> {
         "open" | "launch" | "go" => act(Action::Open { what: c.quoted("what")? }),
         "shell" | "run" => act(Action::Shell { command: c.quoted("command")? }),
         "wait" => act(Action::Wait { ms: c.int("ms")?.clamp(0, 10_000) as u32 }),
-        "say" => act(Action::Say { text: c.quoted("text")? }),
-        "ask" => act(Action::Ask { text: c.quoted("text")? }),
-        "note" => act(Action::Note { text: c.quoted("text")? }),
-        "done" => act(Action::Done { summary: if c.done() { String::new() } else { c.quoted("summary")? } }),
+        "say" => act(Action::Say { text: c.text("text")? }),
+        "ask" => act(Action::Ask { text: c.text("text")? }),
+        "note" => act(Action::Note { text: c.text("text")? }),
+        "done" => act(Action::Done { summary: if c.done() { String::new() } else { c.text("summary")? } }),
         "skill" => {
             let name = c.quoted("skill name")?;
             let mut args = Vec::new();
@@ -350,7 +386,7 @@ fn parse_expect(c: &mut Cursor) -> Result<Line, ParseError> {
         }
         "value" => {
             let target = c.target()?;
-            Expectation::Value { target, contains: c.quoted("value")? }
+            Expectation::Value { target, contains: c.text("value")? }
         }
         "focus" | "focused" => Expectation::Focus { name: c.quoted("name")? },
         "changed" | "change" => Expectation::Changed,
@@ -394,6 +430,15 @@ mod tests {
             Action::Set { target: Target::Id { id: 4 }, text: "a \"b\"\nc".into() }
         );
         assert_eq!(a(r#"type "hi there""#), Action::Type { text: "hi there".into() });
+    }
+
+    #[test]
+    fn windows_paths_keep_backslashes() {
+        assert_eq!(a(r#"open "C:\Users\me\new.txt""#), Action::Open { what: r"C:\Users\me\new.txt".into() });
+        assert_eq!(a(r#"open "C:\\temp""#), Action::Open { what: r"C:\temp".into() });
+        assert_eq!(a(r#"shell "dir C:\new""#), Action::Shell { command: r"dir C:\new".into() });
+        assert_eq!(a(r#"type "a\tb\nc""#), Action::Type { text: "a\tb\nc".into() });
+        assert_eq!(a(r#"type "C:\\temp""#), Action::Type { text: r"C:\temp".into() });
     }
 
     #[test]

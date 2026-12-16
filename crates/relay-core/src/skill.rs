@@ -251,10 +251,12 @@ impl Skill {
                 return Err(SkillError::MissingArg(p.clone()));
             }
         }
+        // Placeholders sit inside quoted strings, so values are filled in escaped.
         let fill = |s: &str| {
             let mut out = s.to_string();
             for (k, v) in args {
-                out = out.replace(&format!("{{{{{k}}}}}"), v);
+                let q = quote(v);
+                out = out.replace(&format!("{{{{{k}}}}}"), &q[1..q.len() - 1]);
             }
             out
         };
