@@ -107,7 +107,7 @@ set "Subject" edit "{{subject}}"
 Relay needs Windows 10 or 11 (x64 or ARM64).
 
 ```
-git clone https://github.com/OWNER/relay && cd relay
+git clone https://github.com/Deb32800/relay && cd relay
 cargo build --release
 copy .env.example .env      # set RELAY_MODEL and a key, or use Ollama
 target\release\relay demo
